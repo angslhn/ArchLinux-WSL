@@ -219,12 +219,12 @@ Kondisi saat ini di Arch:
 | Tema | `ZSH_THEME="powerlevel10k/powerlevel10k"` |
 | Versi p10k | `1.21.1` |
 | Mode ikon default | `nerdfont-complete` (deprecated di p10k; disarankan `nerdfont-v3`) |
-| `~/.p10k.zsh` | **belum ada** — wizard `p10k configure` belum dijalankan |
+| `~/.p10k.zsh` | **ada** — dibuat wizard `p10k configure` (style `p10k-rainbow`) |
 | Font | `MesloLGS Nerd Font Mono` (lihat bagian 1) |
 
-Karena `~/.p10k.zsh` belum ada, p10k memakai konfigurasi default dan akan menawarkan
-wizard saat pertama kali dijalankan. Simbol `?` yang muncul sebelumnya murni masalah
-font (lihat bagian 1), bukan masalah p10k.
+Wizard `p10k configure` sudah dijalankan, jadi `~/.p10k.zsh` sekarang ada dan
+menjadi sumber semua setelan prompt. Simbol `?` yang muncul sebelumnya murni
+masalah font (lihat bagian 1), bukan masalah p10k.
 
 > **Konfigurasi p10k sengaja tidak disetel di dokumen ini.** Jalankan sendiri
 > `p10k configure` di Arch dan sesuaikan tampilannya sesuai selera. Yang perlu
@@ -233,20 +233,121 @@ font (lihat bagian 1), bukan masalah p10k.
 
 ---
 
-## 4. Ringkasan file yang diubah
+## 4. Warna prompt p10k: monokrom putih + abu
+
+Default `p10k-rainbow` memakai latar berwarna (biru untuk `dir`, hijau untuk
+`vcs`, dst.). Di sini seluruh palet diubah jadi **putih + abu** saja.
+
+### Palet yang dipakai
+
+Hanya 4 kode warna (semuanya greyscale ramp 256-color):
+
+| Kode | Warna | Peran |
+| --- | --- | --- |
+| `255` | putih | teks di atas latar gelap, latar `os_icon` & `time` |
+| `240` | abu gelap | latar `dir`, `status`, segmen kanan |
+| `235` | hampir hitam | teks di atas latar terang (`os_icon`, `time`, `vcs`) |
+| `242` | abu sedang | frame `╭─` / `╰─` / `─╮` / `─╯` |
+
+### Hasil akhir (terukur dari render ANSI)
+
+```
+╭─    ~                      ✔  at 05:50:05 PM  ─╮
+╰─❯ ─╯
+```
+
+Kode warna yang benar-benar dikeluarkan prompt (diverifikasi dari output ANSI):
+
+| Arah | Kode |
+| --- | --- |
+| Foreground | `235, 240, 242, 255` |
+| Background | `240, 255` |
+
+Tidak ada lagi kode warna non-grey (biru `4`, hijau `2`, kuning `3`, merah `1`,
+`208`, dst.).
+
+### Perubahan spesifik
+
+| Item | Sebelum | Sesudah |
+| --- | --- | --- |
+| `POWERLEVEL9K_DIR_BACKGROUND` | `4` (biru) | `240` (abu gelap) |
+| `POWERLEVEL9K_DIR_FOREGROUND` | `254` | `255` |
+| `POWERLEVEL9K_OS_ICON_BACKGROUND` | `7` | `255` (putih) |
+| `POWERLEVEL9K_OS_ICON_FOREGROUND` | `232` | `235` |
+| `POWERLEVEL9K_TIME_BACKGROUND` | `7` | `255` (putih) |
+| `POWERLEVEL9K_TIME_FOREGROUND` | `0` | `235` |
+| `POWERLEVEL9K_VCS_CLEAN_BACKGROUND` | `2` (hijau) | `245` |
+| `POWERLEVEL9K_VCS_MODIFIED_BACKGROUND` | `3` (kuning) | `247` |
+| `POWERLEVEL9K_VCS_CONFLICTED_BACKGROUND` | `3` | `247` |
+| `POWERLEVEL9K_VCS_LOADING_BACKGROUND` | `8` | `248` |
+| `POWERLEVEL9K_STATUS_OK_BACKGROUND` | `0` | `240` |
+| `POWERLEVEL9K_STATUS_ERROR_BACKGROUND` | `1` (merah) | `250` |
+| `POWERLEVEL9K_PROMPT_CHAR_OK_*_FOREGROUND` | `76` (hijau) | `255` |
+| `POWERLEVEL9K_PROMPT_CHAR_ERROR_*_FOREGROUND` | `196` (merah) | `250` |
+| `my_git_formatter` locals | `%7F` / `%0F` / `%1F` | `%238F` / `%235F` |
+
+### `prompt_char` diaktifkan
+
+Sebelumnya `prompt_char` di-comment di `POWERLEVEL9K_LEFT_PROMPT_ELEMENTS`,
+sehingga baris kedua hanya menampilkan `%` (bold reverse bawaan zsh). Sekarang
+diaktifkan sehingga muncul `❯` putih di baris kedua:
+
+```zsh
+typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
+  os_icon
+  dir
+  vcs
+  newline
+  prompt_char
+)
+```
+
+### Cara mengubah lagi
+
+Edit langsung `~/.p10k.zsh`, lalu muat ulang tanpa restart shell:
+
+```zsh
+source ~/.p10k.zsh
+```
+
+Backup sebelum perubahan monokrom: `~/.p10k.zsh.bak-mono` (boleh dihapus setelah
+yakin).
+
+### Catatan teknis: memverifikasi warna tanpa mata
+
+Untuk memastikan tidak ada teks yang jadi tak terlihat (`fg == bg`), prompt
+dirender lewat pseudo-TTY lalu kode ANSI-nya didecode:
+
+```bash
+printf 'exit\n' | TERM=xterm-256color script -q -c "zsh -i" /dev/null 2>&1 > /tmp/p.raw
+# lalu parse \x1b[38;5;Nm (fg) dan \x1b[48;5;Nm (bg)
+```
+
+Hasil cek: tidak ada karakter dengan `fg == bg`, dan seluruh kode warna masuk
+himpunan `{235, 240, 242, 245, 247, 248, 250, 255}`.
+
+> Catatan: `p10k display` gagal dengan `p10k:80: bad math expression: empty string`
+> di setup ini, jadi verifikasi lewat render ANSI lebih andal.
+
+---
+
+## 5. Ringkasan file yang diubah
 
 | File | Perubahan |
 | --- | --- |
 | `...\Start Menu\ArchLinux.lnk` | ConsoleDataBlock (font Nerd, 204 byte) + PropertyStore PID 6 (alpha 231) |
 | `HKCU\Console` (default) | `WindowAlpha = 0xF7` (247) — **tidak** diubah, hanya default |
+| `~/.p10k.zsh` | Palet monokrom putih+abu, `prompt_char` (`❯`) diaktifkan |
 
-Backup: `ArchLinux.lnk.bak` (dibuat saat mengubah, boleh dihapus setelah verifikasi).
+Backup: `ArchLinux.lnk.bak` (dibuat saat mengubah, boleh dihapus setelah verifikasi),
+`~/.p10k.zsh.bak-mono` (backup sebelum perubahan warna).
 
 ---
 
-## 5. Referensi
+## 6. Referensi
 
 - MS-SHLLINK — ConsoleDataBlock: <https://learn.microsoft.com/openspecs/windows_protocols/ms-shllink/>
 - Nerd Fonts: <https://www.nerdfonts.com/>
 - Powerlevel10k: <https://github.com/romkatv/powerlevel10k>
 - Oh My Zsh: <https://github.com/ohmyzsh/ohmyzsh>
+- 256-color palette (greyscale ramp 232–255): <https://en.wikipedia.org/wiki/ANSI_escape_code#8-bit>
