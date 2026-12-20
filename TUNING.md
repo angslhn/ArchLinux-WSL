@@ -194,7 +194,80 @@ penyebabnya.
 
 ---
 
-## 4. Referensi
+## 4. Opsional: aplikasi GUI (Firefox) & GPU — khusus AMD
+
+Bagian ini **opsional** dan **hanya berlaku untuk GPU AMD**. Kalau GPU-nya
+Intel atau NVIDIA, paket dan driver yang dibutuhkan berbeda.
+
+### Kondisi WSLg (sudah aktif tanpa setup)
+
+WSLg sudah menyediakan display server, jadi aplikasi GUI Linux bisa jalan tanpa
+install X server/Wayland sendiri. Yang sudah tersedia otomatis:
+
+| Komponen | Nilai |
+| --- | --- |
+| WSLg | 1.0.79 (sudah aktif) |
+| Wayland | `WAYLAND_DISPLAY=wayland-0` |
+| X11 (XWayland) | `DISPLAY=:0`, socket di `/mnt/wslg/.X11-unix/X0` |
+| Audio | `PULSE_SERVER=unix:/mnt/wslg/PulseServer` |
+| GPU paravirtual | `/dev/dxg` ada |
+| Driver GPU dari Windows | `/usr/lib/wsl/lib/{libd3d12,libd3d12core,libdxcore}.so` |
+
+Jadi `firefox` bisa jalan begitu paketnya terpasang — tidak perlu setup display
+server manual.
+
+### Yang perlu di-install
+
+Firefox di Arch menarik dependensi GUI (GTK3, cairo, pango, fontconfig, dll.)
+secara otomatis. Yang **tidak** ikut dan perlu ditambahkan sendiri untuk GPU:
+
+```bash
+sudo pacman -S firefox mesa vulkan-dzn
+```
+
+| Paket | Fungsi |
+| --- | --- |
+| `firefox` | browsernya (menarik GTK3, fontconfig, `ttf-font`, dll.) |
+| `mesa` | driver OpenGL/EGL — lewat `libglvnd` |
+| `vulkan-dzn` | driver Vulkan **D3D12** — jalur GPU paravirtual WSLg untuk AMD |
+
+Catatan:
+
+- `mesa` di Arch sudah menggantikan `libva-mesa-driver` (lihat `Replaces` di
+  `pacman -Si mesa`), jadi tidak perlu install itu terpisah.
+- `vulkan-radeon` adalah driver Vulkan native AMD (bukan D3D12). Untuk WSLg,
+  jalur yang dipakai adalah `vulkan-dzn`; `vulkan-radeon` tidak diperlukan
+  kecuali memang mau mencoba jalur native.
+- Font: paket `firefox` bergantung pada `ttf-font` (virtual). Kalau belum ada
+  font sama sekali, fontconfig tidak menemukan apa pun — install satu paket font
+  (mis. `ttf-dejavu`) atau pakai font yang sudah ada.
+
+### Verifikasi setelah install
+
+```bash
+# GPU terdeteksi lewat D3D12?
+vulkaninfo --summary 2>/dev/null | grep -iE "deviceName|driverName"
+glxinfo -B 2>/dev/null | grep -iE "OpenGL renderer|OpenGL version"
+
+# jalankan firefox
+firefox
+```
+
+Kalau `vulkaninfo`/`glxinfo` belum ada, paketnya `vulkan-tools` / `mesa-utils`.
+
+### Kalau GPU tidak terdeteksi
+
+- Pastikan `/dev/dxg` ada: `ls -la /dev/dxg`
+- Pastikan `WSLg` jalan: `ls /mnt/wslg/runtime-dir/wayland-0`
+- Driver GPU di sisi **Windows** harus terpasang benar (di WSL, driver GPU
+  selalu berasal dari Windows, bukan dari Linux).
+
+> **Hanya untuk AMD.** Bagian ini tidak berlaku untuk Intel/NVIDIA — paket
+> driver dan jalur Vulkan-nya berbeda.
+
+---
+
+## 5. Referensi
 
 - `.wslconfig`: <https://learn.microsoft.com/windows/wsl/wsl-config>
 - `wsl --manage` (compact / sparse): <https://learn.microsoft.com/windows/wsl/basic-commands>
@@ -203,3 +276,5 @@ penyebabnya.
 - zsh-syntax-highlighting: <https://github.com/zsh-users/zsh-syntax-highlighting>
 - zsh-autosuggestions: <https://github.com/zsh-users/zsh-autosuggestions>
 - history-substring-search: <https://github.com/zsh-users/zsh-history-substring-search>
+- WSLg: <https://github.com/microsoft/wslg>
+- Vulkan D3D12 (`vulkan-dzn`): <https://docs.mesa3d.org/drivers/dzn.html>
