@@ -4,6 +4,17 @@ Dokumentasi ini mencatat proses instalasi **Arch Linux resmi di WSL 2** (image `
 `archlinux-wsl`, bukan ArchWSL) di Windows 10, termasuk semua masalah yang ditemui dan
 solusinya. Semua langkah di sini sudah dijalankan dan diverifikasi.
 
+> **Istilah — "WSL 2" vs "WSL 3.0.5":** keduanya hal berbeda.
+>
+> - **WSL 2** = versi/arsitektur **distro**, yaitu VM ringan dengan kernel Linux
+>   asli. Ini yang dimaksud di judul dan di seluruh dokumen saat membahas
+>   "distro WSL 2".
+> - **WSL 3.0.5** = versi **paket aplikasi `wsl.exe`** (dirilis terpisah lewat
+>   MSI/GitHub Releases). Paket WSL 3.x tetap menjalankan distro berversi WSL 2.
+>
+> Jadi wajar kalau dokumen ini menyebut WSL 2 dan 3.0.5 bersamaan: yang satu
+> menyangkut arsitektur distro, yang lain versi aplikasinya.
+
 > Referensi utama: <https://wiki.archlinux.org/title/Install_Arch_Linux_on_WSL>
 
 > **Catatan:** nama user, hostname, model laptop, dan GUID distro di dokumen ini adalah
@@ -558,8 +569,12 @@ Remove-Item "$env:USERPROFILE\Downloads\wsl-setup" -Recurse -Force
 Untuk mengecilkan VHDX setelah banyak hapus paket:
 
 ```powershell
+wsl --shutdown
 wsl --manage archlinux --compact
 ```
+
+> Detail perilaku VHDX (kapan mengecil, kapan tidak) ada di
+> [`TUNING.md`](TUNING.md).
 
 ---
 

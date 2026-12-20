@@ -25,7 +25,7 @@ Font console di WSL **bukan** diatur dari sisi Linux. Jendela dibuka oleh
 - **Windows Console Host (`conhost.exe`)** — membaca setelan dari shortcut `.lnk`
 - **Windows Terminal** — membaca `profiles` di `settings.json`
 
-Karena di mesin ini tidak ada Windows Terminal (default terminal = Windows Console
+Karena Windows Terminal belum tentu terpasang (default terminal = Windows Console
 Host, `DelegationConsole = {00000000-...}`), font harus ditanam di **shortcut
 `ArchLinux.lnk`**.
 
@@ -152,7 +152,7 @@ Profil Arch sendiri sudah otomatis dibuat WSL di
 
 ### Masalah
 
-Jendela Arch tampak solid, sedangkan jendela PowerShell sesi ini semi-transparan.
+Jendela Arch tampak solid, sedangkan jendela PowerShell semi-transparan.
 
 ### Di mana nilainya disimpan
 
@@ -211,7 +211,7 @@ GetLayeredWindowAttributes(GetConsoleWindow(), ...)
 
 ## 3. Prompt: Oh My Zsh + Powerlevel10k
 
-Kondisi saat ini di Arch:
+Kondisi umum setelah wizard `p10k configure` dijalankan:
 
 | Item | Nilai |
 | --- | --- |
@@ -219,24 +219,25 @@ Kondisi saat ini di Arch:
 | Tema | `ZSH_THEME="powerlevel10k/powerlevel10k"` |
 | Versi p10k | `1.21.1` |
 | Mode ikon default | `nerdfont-complete` (deprecated di p10k; disarankan `nerdfont-v3`) |
-| `~/.p10k.zsh` | **ada** — dibuat wizard `p10k configure` (style `p10k-rainbow`) |
+| `~/.p10k.zsh` | dibuat wizard `p10k configure` (contoh style: `p10k-rainbow`) |
 | Font | `MesloLGS Nerd Font Mono` (lihat bagian 1) |
 
-Wizard `p10k configure` sudah dijalankan, jadi `~/.p10k.zsh` sekarang ada dan
-menjadi sumber semua setelan prompt. Simbol `?` yang muncul sebelumnya murni
-masalah font (lihat bagian 1), bukan masalah p10k.
+Wizard `p10k configure` menghasilkan `~/.p10k.zsh` yang menjadi sumber semua
+setelan prompt. Simbol `?` yang muncul sebelum font diperbaiki murni masalah
+font (lihat bagian 1), bukan masalah p10k.
 
-> **Konfigurasi p10k sengaja tidak disetel di dokumen ini.** Jalankan sendiri
+> **Konfigurasi p10k tidak disetel di bagian ini.** Jalankan sendiri
 > `p10k configure` di Arch dan sesuaikan tampilannya sesuai selera. Yang perlu
 > diperhatikan hanya: pilih mode glyph yang semua codepoint-nya ada di font yang
-> dipakai (lihat tabel "Codepoint hilang" di bagian 1).
+> dipakai (lihat tabel "Codepoint hilang" di bagian 1). Contoh hasil kustomisasi
+> palet ada di bagian 4.
 
 ---
 
 ## 4. Warna prompt p10k: monokrom putih + abu
 
 Default `p10k-rainbow` memakai latar berwarna (biru untuk `dir`, hijau untuk
-`vcs`, dst.). Di sini seluruh palet diubah jadi **putih + abu** saja.
+`vcs`, dst.). Palet bisa diubah seluruhnya jadi **putih + abu** saja.
 
 ### Palet yang dipakai
 
@@ -326,8 +327,8 @@ printf 'exit\n' | TERM=xterm-256color script -q -c "zsh -i" /dev/null 2>&1 > /tm
 Hasil cek: tidak ada karakter dengan `fg == bg`, dan seluruh kode warna masuk
 himpunan `{235, 240, 242, 245, 247, 248, 250, 255}`.
 
-> Catatan: `p10k display` gagal dengan `p10k:80: bad math expression: empty string`
-> di setup ini, jadi verifikasi lewat render ANSI lebih andal.
+> Catatan: `p10k display` bisa gagal dengan `p10k:80: bad math expression: empty string`
+> pada sebagian versi p10k, jadi verifikasi lewat render ANSI lebih andal.
 
 ---
 
@@ -338,9 +339,11 @@ himpunan `{235, 240, 242, 245, 247, 248, 250, 255}`.
 | `...\Start Menu\ArchLinux.lnk` | ConsoleDataBlock (font Nerd, 204 byte) + PropertyStore PID 6 (alpha 231) |
 | `HKCU\Console` (default) | `WindowAlpha = 0xF7` (247) — **tidak** diubah, hanya default |
 | `~/.p10k.zsh` | Palet monokrom putih+abu, `prompt_char` (`❯`) diaktifkan |
+| `~/.zshrc` | `plugins=(git zsh-autosuggestions history-substring-search zsh-syntax-highlighting)` + `bindkey` panah untuk history-substring-search |
 
 Backup: `ArchLinux.lnk.bak` (dibuat saat mengubah, boleh dihapus setelah verifikasi),
-`~/.p10k.zsh.bak-mono` (backup sebelum perubahan warna).
+`~/.p10k.zsh.bak-mono` (backup sebelum perubahan warna),
+`~/.zshrc.bak-plugins` (backup sebelum menambah plugin).
 
 ---
 
