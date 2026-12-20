@@ -194,10 +194,12 @@ penyebabnya.
 
 ---
 
-## 4. Opsional: aplikasi GUI (Firefox) & GPU — khusus AMD
+## 4. Opsional: aplikasi GUI (Firefox) & GPU — contoh kasus AMD
 
-Bagian ini **opsional** dan **hanya berlaku untuk GPU AMD**. Kalau GPU-nya
-Intel atau NVIDIA, paket dan driver yang dibutuhkan berbeda.
+Bagian ini **opsional**. Contoh di bawah memakai GPU AMD, tetapi paket yang
+dibutuhkan di WSL sebenarnya sama untuk semua vendor (`mesa` + `vulkan-dzn`),
+karena jalurnya lewat D3D12 Windows — lihat subbagian
+"Jangan install `vulkan-radeon` / `vulkan-intel` di WSL".
 
 ### Kondisi WSLg (sudah aktif tanpa setup)
 
@@ -229,18 +231,41 @@ sudo pacman -S firefox mesa vulkan-dzn
 | --- | --- |
 | `firefox` | browsernya (menarik GTK3, fontconfig, `ttf-font`, dll.) |
 | `mesa` | driver OpenGL/EGL — lewat `libglvnd` |
-| `vulkan-dzn` | driver Vulkan **D3D12** — jalur GPU paravirtual WSLg untuk AMD |
+| `vulkan-dzn` | driver Vulkan **D3D12** — jalur GPU paravirtual WSLg (semua vendor) |
 
 Catatan:
 
 - `mesa` di Arch sudah menggantikan `libva-mesa-driver` (lihat `Replaces` di
   `pacman -Si mesa`), jadi tidak perlu install itu terpisah.
-- `vulkan-radeon` adalah driver Vulkan native AMD (bukan D3D12). Untuk WSLg,
-  jalur yang dipakai adalah `vulkan-dzn`; `vulkan-radeon` tidak diperlukan
-  kecuali memang mau mencoba jalur native.
 - Font: paket `firefox` bergantung pada `ttf-font` (virtual). Kalau belum ada
   font sama sekali, fontconfig tidak menemukan apa pun — install satu paket font
   (mis. `ttf-dejavu`) atau pakai font yang sudah ada.
+
+### Jangan install `vulkan-radeon` / `vulkan-intel` di WSL
+
+Di WSL, **hanya `vulkan-dzn` yang berguna**. `vulkan-radeon` dan `vulkan-intel`
+adalah driver Vulkan **native** (bicara langsung ke GPU lewat kernel DRM), dan
+di WSL tidak akan menemukan device:
+
+| Paket | Driver | Backend | Berguna di WSL? |
+| --- | --- | --- | --- |
+| `vulkan-dzn` | Dozen (`libvulkan_dzn.so`) | D3D12 lewat `/dev/dxg` | **Ya** |
+| `vulkan-radeon` | RADV (`libvulkan_radeon.so`) | kernel DRM `amdgpu` | Tidak |
+| `vulkan-intel` | ANV/HASVK (`libvulkan_intel*.so`) | kernel DRM `i915`/`xe` | Tidak |
+
+Bukti dari kernel WSL (`6.18.58.1-microsoft-standard-WSL2`):
+
+- `modules.builtin` tidak memuat `amdgpu`, `i915`, maupun `xe` — yang ada hanya
+  `drm.ko` dan `vgem.ko`.
+- `/dev/dri/card0` dan `/dev/dri/renderD128` memang muncul, tetapi driver-nya
+  `faux_driver` (node tiruan), bukan GPU asli.
+- Jalur GPU nyata cuma satu: `/dev/dxg` → `/usr/lib/wsl/lib/libd3d12.so` → GPU
+  Windows.
+
+Jadi `vulkan-radeon`/`vulkan-intel` di WSL hanya jadi paket mati (~18 MB dan
+~44 MB terpasang) tanpa efek. Install keduanya baru masuk akal kalau distro yang
+sama dipakai di bare-metal (dual-boot), bukan di WSL. `vulkan-dzn` sendiri
+hardware-agnostik — jalan untuk GPU AMD, Intel, maupun NVIDIA di Windows.
 
 ### Verifikasi setelah install
 
@@ -262,8 +287,11 @@ Kalau `vulkaninfo`/`glxinfo` belum ada, paketnya `vulkan-tools` / `mesa-utils`.
 - Driver GPU di sisi **Windows** harus terpasang benar (di WSL, driver GPU
   selalu berasal dari Windows, bukan dari Linux).
 
-> **Hanya untuk AMD.** Bagian ini tidak berlaku untuk Intel/NVIDIA — paket
-> driver dan jalur Vulkan-nya berbeda.
+> **Catatan vendor.** Di WSL, driver GPU selalu berasal dari sisi Windows, dan
+> jalur Vulkan yang dipakai adalah `vulkan-dzn` (D3D12) — berlaku untuk AMD,
+> Intel, maupun NVIDIA. Driver Vulkan native (`vulkan-radeon` / `vulkan-intel`)
+> tidak terpakai di WSL; lihat subbagian
+> "Jangan install `vulkan-radeon` / `vulkan-intel` di WSL".
 
 ---
 
