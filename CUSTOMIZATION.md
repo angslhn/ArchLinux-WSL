@@ -311,8 +311,8 @@ Edit langsung `~/.p10k.zsh`, lalu muat ulang tanpa restart shell:
 source ~/.p10k.zsh
 ```
 
-Backup sebelum perubahan monokrom: `~/.p10k.zsh.bak-mono` (boleh dihapus setelah
-yakin).
+Backup sebelum perubahan monokrom: `~/.backups/.p10k.zsh.bak-mono` (boleh dihapus
+setelah yakin).
 
 ### Catatan teknis: memverifikasi warna tanpa mata
 
@@ -342,8 +342,8 @@ himpunan `{235, 240, 242, 245, 247, 248, 250, 255}`.
 | `~/.zshrc` | `plugins=(git zsh-autosuggestions history-substring-search zsh-syntax-highlighting)` + `bindkey` panah untuk history-substring-search |
 
 Backup: `ArchLinux.lnk.bak` (dibuat saat mengubah, boleh dihapus setelah verifikasi),
-`~/.p10k.zsh.bak-mono` (backup sebelum perubahan warna),
-`~/.zshrc.bak-plugins` (backup sebelum menambah plugin).
+`~/.backups/.p10k.zsh.bak-mono` (backup sebelum perubahan warna),
+`~/.backups/.zshrc.bak-plugins` (backup sebelum menambah plugin).
 
 ---
 
