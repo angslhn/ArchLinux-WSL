@@ -557,6 +557,7 @@ Jika suatu saat lupa password atau akun ke-lock `pam_faillock`, lihat
 | Kebutuhan | Perintah |
 | --- | --- |
 | Buka URL di browser Windows (`xdg-open`, login CLI cloud) | `sudo pacman -S xdg-utils` |
+| Buka URL di Firefox WSL (bukan browser Windows) | `sudo pacman -S xdg-utils`, lalu ikuti [`TUNING.md` bagian 6](TUNING.md#6-xdg-open-buka-link-di-firefox-wsl-bukan-browser-windows) |
 | GUI apps via WSLg (sudah aktif default) | `sudo pacman -S firefox` |
 | GPU accel (OpenGL/Vulkan) | `sudo pacman -S mesa vulkan-dzn vulkan-icd-loader` lalu `export GALLIUM_DRIVER=d3d12` + `export LIBVA_DRIVER_NAME=d3d12` di `~/.zshrc` |
 | Docker | `sudo mount --make-rshared /` (lihat Troubleshooting ArchWiki) |

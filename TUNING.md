@@ -1,6 +1,6 @@
 # Tuning — Arch Linux WSL
 
-Catatan tuning resource, ruang disk, dan jaringan untuk distro WSL 2. Semua angka di bawah
+Catatan tuning resource, ruang disk, jaringan, dan integrasi desktop untuk distro WSL 2. Semua angka di bawah
 adalah hasil pengukuran pada lingkungan berikut: paket WSL **3.0.5**, kernel
 `6.18.58.1`, Windows 10 Pro 22H2 build 19045.
 
@@ -385,7 +385,93 @@ Untuk kasus ini, hal-hal berikut sudah terbukti tidak berpengaruh:
 
 ---
 
-## 6. Referensi
+## 6. `xdg-open`: buka link di Firefox WSL, bukan browser Windows
+
+Setelah Firefox terpasang di WSL, perintah seperti `xdg-open <url>` (dipakai
+`gh auth login`, `git`, `cargo`, dll.) **tidak** membuka Firefox WSL. Penyebabnya
+ada di `xdg-open` versi Arch: ia mendeteksi WSL lewat `/proc/version` (mengandung
+`microsoft`) lalu menyetel `DE=wsl`, yang memanggil
+`rundll32.exe url.dll,FileProtocolHandler` — jadi yang terbuka adalah browser
+**Windows**.
+
+Cek cepat:
+
+```bash
+xdg-mime query default x-scheme-handler/https   # firefox.desktop (sudah benar)
+xdg-open https://example.com                   # tapi yang terbuka browser Windows
+```
+
+### Solusi
+
+Tiga bagian, semuanya di sisi user (tidak menyentuh file sistem):
+
+1. **Paksa `xdg-open` lewat jalur generic** (bukan `DE=wsl`), di `~/.zshrc`:
+
+   ```bash
+   export XDG_CURRENT_DESKTOP=X-Generic
+   ```
+
+   `detectDE()` memeriksa `XDG_CURRENT_DESKTOP` lebih dulu, jadi `X-Generic`
+   membuatnya memakai `open_generic()` → `mimeapps.list` → desktop entry.
+
+2. **Daftarkan Firefox sebagai handler default** (butuh `xdg-utils`):
+
+   ```bash
+   sudo pacman -S xdg-utils
+   xdg-mime default firefox-wsl.desktop x-scheme-handler/http
+   xdg-mime default firefox-wsl.desktop x-scheme-handler/https
+   xdg-mime default firefox-wsl.desktop text/html
+   ```
+
+3. **Buat desktop entry sendiri dengan `setsid -f`**, di
+   `~/.local/share/applications/firefox-wsl.desktop`:
+
+   ```ini
+   [Desktop Entry]
+   Type=Application
+   Name=Firefox (WSL)
+   Exec=/usr/bin/setsid -f /usr/lib/firefox/firefox %u
+   Terminal=false
+   Icon=firefox
+   Categories=Network;WebBrowser;
+   MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+   ```
+
+   Kenapa perlu entry terpisah, bukan memakai `firefox.desktop` bawaan:
+
+   - `open_generic()` menjalankan `env <Exec> <url>` **di foreground**, jadi
+     `xdg-open` (dan CLI yang memanggilnya, mis. `gh auth login`) akan
+     **menggantung** sampai Firefox ditutup. `setsid -f` membuat Firefox
+     detached sehingga `xdg-open` langsung kembali (±150 ms).
+   - Entry terpisah di `~/.local/share/applications/` **menimpa** entry sistem
+     bernama sama kalau namanya `firefox.desktop` — aksi bawaan seperti
+     *New Window* / *New Private Window* ikut hilang. Nama lain
+     (`firefox-wsl.desktop`) menghindari itu; `firefox.desktop` di
+     `/usr/share/applications/` tetap utuh.
+
+### Verifikasi
+
+```bash
+# harus kembali cepat (< 1 detik), bukan menggantung
+time xdg-open https://example.com
+
+# Firefox harus jalan dengan URL sebagai argumen
+ps -eo args | grep -E "^/usr/lib/firefox/firefox" | grep -v contentproc
+# → /usr/lib/firefox/firefox https://example.com
+
+# dan tetap lewat Wayland (WSLg)
+ss -xp | grep -i wayland | grep -i firefox
+```
+
+### Kalau ingin tetap membuka browser Windows
+
+Jangan set `XDG_CURRENT_DESKTOP=X-Generic`. Biarkan `DE=wsl` aktif — `xdg-open`
+akan memakai `rundll32.exe` seperti default-nya WSL. Pilihan ini masuk akal kalau
+Firefox WSL tidak dipakai.
+
+---
+
+## 7. Referensi
 
 - `.wslconfig`: <https://learn.microsoft.com/windows/wsl/wsl-config>
 - `wsl --manage` (compact / sparse): <https://learn.microsoft.com/windows/wsl/basic-commands>
