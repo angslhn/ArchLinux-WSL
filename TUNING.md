@@ -1,6 +1,6 @@
 # Tuning — Arch Linux WSL
 
-Catatan tuning resource dan ruang disk untuk distro WSL 2. Semua angka di bawah
+Catatan tuning resource, ruang disk, dan jaringan untuk distro WSL 2. Semua angka di bawah
 adalah hasil pengukuran pada lingkungan berikut: paket WSL **3.0.5**, kernel
 `6.18.58.1`, Windows 10 Pro 22H2 build 19045.
 
@@ -295,7 +295,97 @@ Kalau `vulkaninfo`/`glxinfo` belum ada, paketnya `vulkan-tools` / `mesa-utils`.
 
 ---
 
-## 5. Referensi
+## 5. Kalau `pacman` gagal konek padahal Windows bisa internet
+
+Gejalanya: `pacman -Sy` (atau `curl`) di WSL gagal terus dengan
+`Connection reset by peer` / `Connection timed out`, sementara browser dan
+`curl` di Windows bisa membuka situs yang sama tanpa masalah.
+
+Penyebab paling sering **bukan** pacman, mirrorlist, keyring, atau WSL-nya —
+melainkan jalur keluar **IPv4 di jaringan host** yang dibatasi (captive portal,
+pembatasan operator, VPN split-tunnel, dsb.). WSL dengan NAT mode
+**hanya punya IPv4**, jadi kalau IPv4 host bermasalah, WSL ikut mati walaupun
+Windows masih jalan lewat IPv6.
+
+### Langkah diagnosis
+
+1. Di WSL, pisahkan DNS dari koneksi:
+
+   ```bash
+   getent hosts archlinux.org          # DNS jalan?
+   curl -4 -sS -o /dev/null -w "%{http_code}\n" --max-time 10 \
+     https://geo.mirror.pkgbuild.com/core/os/x86_64/core.db
+   ```
+
+   Kalau `getent` berhasil tapi `curl` gagal → DNS sehat, yang bermasalah TCP
+   keluar. Lanjut ke langkah 2.
+
+2. Di **Windows** (bukan di WSL), bandingkan IPv4 vs IPv6 ke URL yang sama:
+
+   ```powershell
+   curl.exe -4 -sS -o NUL -w "%{http_code}`n" --max-time 10 https://example.com
+   curl.exe -6 -sS -o NUL -w "%{http_code}`n" --max-time 10 https://example.com
+   ```
+
+   Kalau `-6` dapat `200` dan `-4` timeout → **jalur IPv4 host yang bermasalah**,
+   bukan WSL. Ini kasus yang dibahas bagian ini.
+
+3. Cek apakah WSL punya IPv6:
+
+   ```bash
+   ip -6 route        # ada "default via ..." atau tidak?
+   ```
+
+   Di NAT mode biasanya hanya ada `fe80::/64` (link-local) tanpa default route —
+   artinya WSL **tidak bisa** ikut jalur IPv6 yang sehat.
+
+### Solusi
+
+| Cara | Catatan |
+| --- | --- |
+| Pakai jaringan lain | Paling sederhana: hotspot/tethering lain yang IPv4-nya normal |
+| Nyalakan VPN/tunnel di Windows | Mis. Cloudflare WARP. Trafik WSL lewat NAT host ikut ter-tunnel sehingga keluar lewat IPv4 yang sehat. Cukup nyalakan saat install, lalu boleh dimatikan |
+| Proxy HTTP di `/etc/pacman.conf` | Kalau ada proxy di host: tambahkan `XferCommand` atau set `http_proxy`/`https_proxy` |
+| `networkingMode=mirrored` | Membawa stack jaringan host (termasuk IPv6) ke WSL, tapi butuh **Windows 11 22H2+** (build 22621+) |
+
+Contoh alur yang berhasil: nyalakan tunnel di Windows → `pacman -Sy` → install →
+matikan tunnel lagi kalau tidak dipakai.
+
+```bash
+sudo pacman -Sy
+sudo pacman -S <paket>
+```
+
+### Yang **bukan** penyebab (jangan buang waktu di sini)
+
+Untuk kasus ini, hal-hal berikut sudah terbukti tidak berpengaruh:
+
+- **Offload adapter** — RSC, LSO v2, checksum offload di `vEthernet (WSL)`
+  maupun adapter fisik. Men-toggle-nya tidak memperbaiki, malah bisa
+  **mereset adapter virtual** dan mematikan DNS proxy WSL (listener UDP 53 di
+  host). Kalau itu terjadi, pulihkan dengan:
+
+  ```powershell
+  wsl --shutdown
+  Restart-Service vmcompute -Force
+  Restart-Service hns -Force
+  ```
+
+- **MTU** — menurunkan MTU `eth0` (sampai 576) atau MTU adapter host tidak
+  mengubah hasil.
+- **TTL** — `net.ipv4.ip_default_ttl` tidak relevan.
+- **`NetworkManager` / `systemd-resolved`** — WSL tidak memakai keduanya untuk
+  `eth0`; IP, route, dan `/etc/resolv.conf` diatur langsung oleh WSL. Kalau
+  `ip -4 addr` dan `ip route` sudah benar, jangan kejar ke sana.
+- **Mirrorlist / keyring** — kalau `getent` jalan dan `curl` ke IP langsung
+  gagal, ganti mirror tidak akan menolong.
+
+> **Intinya:** uji dari Windows dulu (`curl -4` vs `curl -6`). Kalau Windows
+> sendiri gagal di IPv4, masalahnya di jaringan, bukan di WSL.
+
+---
+
+## 6. Referensi
 
 - `.wslconfig`: <https://learn.microsoft.com/windows/wsl/wsl-config>
 - `wsl --manage` (compact / sparse): <https://learn.microsoft.com/windows/wsl/basic-commands>
@@ -306,3 +396,4 @@ Kalau `vulkaninfo`/`glxinfo` belum ada, paketnya `vulkan-tools` / `mesa-utils`.
 - history-substring-search: <https://github.com/zsh-users/zsh-history-substring-search>
 - WSLg: <https://github.com/microsoft/wslg>
 - Vulkan D3D12 (`vulkan-dzn`): <https://docs.mesa3d.org/drivers/dzn.html>
+- WSL networking (NAT vs mirrored): <https://learn.microsoft.com/windows/wsl/networking>

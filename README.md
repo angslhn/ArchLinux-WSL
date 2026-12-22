@@ -530,6 +530,16 @@ tidak meneruskan DMI/SMBIOS ke guest), tidak memengaruhi fungsi.
 - Kalau distro memang sengaja dimatikan, buka dulu lewat Start Menu → ArchLinux
 - Alternatif: dari dalam Arch, `explorer.exe .` (paling andal)
 
+### 8.11 `pacman` gagal konek padahal Windows bisa internet
+
+Kalau `pacman -Sy` terus gagal dengan `Connection reset by peer` atau
+`Connection timed out` sementara browser/`curl` di Windows bisa membuka situs
+yang sama, masalahnya biasanya di **jalur IPv4 jaringan host**, bukan di WSL —
+WSL NAT mode hanya punya IPv4. Cek dari Windows dengan `curl.exe -4` vs
+`curl.exe -6`; kalau IPv6 dapat `200` dan IPv4 timeout, ikuti langkah diagnosis
+dan solusinya di
+[`TUNING.md` bagian 5](TUNING.md#5-kalau-pacman-gagal-konek-padahal-windows-bisa-internet).
+
 ---
 
 ## 9. Langkah manual tersisa
